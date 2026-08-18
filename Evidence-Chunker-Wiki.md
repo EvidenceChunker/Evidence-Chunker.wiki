@@ -1,5 +1,3 @@
-# Evidence Chunker Wiki
-
 Docling으로 파싱한 PDF에서 표+캡션+설명 단락을 하나의 검색 단위(Evidence Unit)로 묶어 RAG 정답률을 높이는 라이브러리의 상세 문서. 
 
 핵심 내용은 [README](https://github.com/osscontest/docling-evidence-chunker#readme) 참고.
