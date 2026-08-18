@@ -1,5 +1,3 @@
-# Limitations & Roadmap
-
 지금 상태에서 무엇을 어떻게 더 발전시킬지, 그리고 그 배경이 된 현재 한계를 함께 정리한다.
 
 실측 수치의 출처는 [Benchmark](Benchmark)(최종 결과) 또는 [Experiments](Experiments)(중간 실험 과정)에 있다.
