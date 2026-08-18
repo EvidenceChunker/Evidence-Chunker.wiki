@@ -1,5 +1,3 @@
-# Benchmark
-
 Docling HybridChunker(baseline)와 Evidence Chunker(EU)를 같은 조건(같은 임베더, 같은 파싱)에서 비교한 최종 결과.
 
 전체 실험 과정은 [Experiments](Experiments)에 별도로 정리되어 있다.
