@@ -1,5 +1,3 @@
-# API Reference
-
 ## `EvidenceChunker`
 
 `evidence_chunker.EvidenceChunker` — PDF → Evidence Unit 파이프라인의 메인 진입점.
