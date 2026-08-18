@@ -1,5 +1,3 @@
-# Configuration
-
 Evidence Chunker가 노출하는 튜닝 파라미터와, 각 기본값이 어떻게 결정됐는지 정리한다. 
 
 스윕 실험 세부사항은 [Experiments](Experiments) §04를 참고.
