@@ -1,4 +1,4 @@
-* [Home](Home)
+[Home](Home)
   * [Architecture](Architecture)
   * [API Reference](API-Reference)
   * [Configuration](Configuration)
