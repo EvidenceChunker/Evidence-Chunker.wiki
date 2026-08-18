@@ -1,4 +1,4 @@
-[Evidence Chunker Wiki](Evidence-Chunker-Wiki)
+[Home](Home)
   * [Architecture](Architecture)
   * [API Reference](API-Reference)
   * [Configuration](Configuration)
