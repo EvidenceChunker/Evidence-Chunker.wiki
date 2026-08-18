@@ -1,5 +1,3 @@
-# Experiments
-
 `sim_threshold`, `bbox_threshold`, max-pool dedupe 등 최종 설정에 이르기까지의 전체 실험 히스토리. 
 
 최종 결과는 [Benchmark](Benchmark) 참고.
