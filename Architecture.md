@@ -105,4 +105,6 @@ flowchart TD
 
 ### max-pool dedupe와 chunk_id 스코프
 
-`EvidenceUnit.chunk_id`는 `eu_id`이고, 행 분할된 조각은 `f"{eu_id}-s{n}"` 형태로 서로 다른 `chunk_id`를 가진다. max-pool dedupe(`dedupe_by_chunk_id()`)은 이 `chunk_id` 단위로만 그룹핑하므로, 같은 원본 표에서 나온 분할 조각들 사이의 중복은 걸러내지 못한다. 자세한 내용은 [Limitations & Roadmap](Limitations-and-Roadmap.md)에 정리되어 있다.
+`EvidenceUnit.chunk_id`는 `eu_id`이고, 행 분할된 조각은 `f"{eu_id}-s{n}"` 형태로 서로 다른 `chunk_id`를 가진다. 
+
+max-pool dedupe(`dedupe_by_chunk_id()`)은 이 `chunk_id` 단위로만 그룹핑하므로, 같은 원본 표에서 나온 분할 조각들 사이의 중복은 걸러내지 못한다. ([Limitations & Roadmap](Limitations-and-Roadmap.md) 참고)
