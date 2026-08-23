@@ -1,0 +1,1 @@
+[README](https://github.com/osscontest/docling-evidence-chunker#readme) · [License (Apache 2.0)](https://github.com/osscontest/docling-evidence-chunker/blob/main/LICENSE)
