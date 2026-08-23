@@ -87,7 +87,9 @@ flowchart TD
 
 ### 파서 의존성 격리
 
-`caption.py`, `context.py`, `filters.py`, `flatten.py`는 `parser.base.ParsedDoc`만 바라보고 `DoclingDocument`를 직접 다루지 않는다. 즉, Docling API가 바뀌어도 `parser/docling.py`의 변환 로직만 손보면 되도록 격리한다. 이 경계는 `tests/test_no_docling_dependency.py`, `tests/test_parser_injection.py`로 검증된다.
+`caption.py`, `context.py`, `filters.py`, `flatten.py`는 `parser.base.ParsedDoc`만 바라보고 `DoclingDocument`를 직접 다루지 않는다. 
+
+즉, Docling API가 바뀌어도 `parser/docling.py`의 변환 로직만 손보면 되도록 격리한다.
 
 ### 좌표계
 
