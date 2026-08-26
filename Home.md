@@ -13,5 +13,4 @@ Docling으로 파싱한 PDF에서 표+캡션+설명 단락을 하나의 검색 �
 | [Benchmark](Benchmark) | baseline 대비 최종 결과 |
 | [Experiments](Experiments) | 전체 실험 히스토리 |
 | [QA Generation](QA-Generation) | 벤치마크 평가셋(Q&A)을 어떻게 자동 생성했는지, 왜 편향이 없는지 |
-| [Limitations & Roadmap](Limitations-and-Roadmap) | 향후 개선해볼 점 및 trade-off |
 | [Examples](Examples) | README보다 더 긴 실전 예제, 커스텀 설정·엣지케이스 처리 |
