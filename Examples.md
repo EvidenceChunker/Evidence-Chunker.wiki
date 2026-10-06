@@ -8,7 +8,9 @@ Evidence Chunker를 실제로 사용하는 방법을 설명한다.
 | --- | --- |
 | 코어만 (표 추출) | `pip install -e .` |
 | LangChain 연동까지 | `pip install -e ".[langchain]"` |
+| LangChain 예제 실행(HuggingFace 임베딩) | `pip install -e ".[langchain]" langchain-huggingface` |
 | LlamaIndex 연동까지 | `pip install -e ".[llamaindex]"` |
+| LlamaIndex 예제 실행(HuggingFace 임베딩) | `pip install -e ".[llamaindex]" llama-index-embeddings-huggingface` |
 | `sim_threshold > 0` 코사인 필터까지 | `pip install -e ".[similarity]"` |
 
 ---
@@ -60,6 +62,7 @@ texts = [c for c in chunks if c.is_atomic]        # 일반 본문(TextChunk)
 ### **기본 (1 chunk = 1 Document)**
 
 ```python
+# pip install -e ".[langchain]" langchain-huggingface
 from evidence_chunker.export.langchain import to_langchain, EvidenceRetriever
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -98,12 +101,17 @@ for doc in results:
 
 API 대응 관계는 LangChain과 동일하다: `to_llamaindex()` / `to_llamaindex_units()` / `EvidenceRetriever`(llamaindex 버전).
 
+LlamaIndex의 `VectorStoreIndex`는 임베딩 모델을 지정하지 않으면 기본값으로 OpenAI 임베딩을 사용해 API 키가 필요하다. 아래 예제처럼 로컬 HuggingFace 임베딩을 직접 지정하면 API 키 없이 동작한다.
+
 ```python
+# pip install -e ".[llamaindex]" llama-index-embeddings-huggingface
 from evidence_chunker.export.llamaindex import to_llamaindex_units, EvidenceRetriever as LlamaEvidenceRetriever
 from llama_index.core import VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 
 nodes = to_llamaindex_units(chunks)
-index = VectorStoreIndex(nodes)
+embed_model = HuggingFaceEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
+index = VectorStoreIndex(nodes, embed_model=embed_model)
 base_retriever = index.as_retriever(similarity_top_k=20)  # dedupe 전이라 넉넉하게
 
 retriever = LlamaEvidenceRetriever(base_retriever, k=5)
@@ -157,7 +165,7 @@ class MyCustomParser:
 
 chunker = EvidenceChunker(parser=MyCustomParser())
 eus = chunker.chunk("report.pdf")   # OK — chunk()는 parser 교체를 지원
-chunker.build_corpus("report.pdf")  # NotImplementedError — 위 "핵심 모듈: Evidence Unit 생성" 참고
+chunker.build_corpus("report.pdf")  # NotImplementedError — 위 "Evidence Unit 생성" 참고
 ```
 
 현재 저장소에는 `DoclingParser` 구현체만 포함되어 있다.
