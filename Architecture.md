@@ -1,104 +1,92 @@
-## 전체 파이프라인
+Evidence-Chunker는 PDF 파싱 결과에서 **표를 중심으로 캡션과 관련 문맥을 연결**한 `EvidenceUnit`을 생성합니다.
 
-```mermaid
-flowchart LR
-    PDF([PDF]) --> Docling[Docling]
-    Docling --> Parser[Parser]
-    Parser --> Chunker["EvidenceChunker"]
-    Chunker --> Split[Split]
-    Split --> Export[Export]
-    Export --> RAG([RAG])
+## Processing flow
 
-    %% GitHub 호환용 Nord Deep 스타일 지정
-    style PDF fill:#EBCB8B,stroke:#D08770,stroke-width:1.5px,color:#2E3440
-    style Docling fill:#E5E9F0,stroke:#8FBCBB,stroke-width:1.5px,color:#3B4252
-    style Parser fill:#D8DEE9,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style Chunker fill:#88C0D0,stroke:#5E81AC,stroke-width:2.5px,color:#2E3440
-    style Split fill:#A3BE8C,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style Export fill:#B48EAD,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style RAG fill:#EBCB8B,stroke:#D08770,stroke-width:1.5px,color:#2E3440
+```
+PDF
+ └─ Docling (default parser)
+     └─ ParsedDoc
+         ├─ TableBlock ── caption mapping ──┐
+         ├─ TextBlock  ── context selection ─┤
+         └─ page geometry / references ─────┤
+                                            ▼
+                                       EvidenceUnit
+                                            │
+                      ┌─────────────────────┴─────────────────────┐
+                      ▼                                           ▼
+                 text (full)                            retrieval_units (small)
+                 LLM context                             vector-search inputs
 ```
 
-| 단계 | 실제 코드 | 역할 |
-| --- | --- | --- |
-| Docling | `DocumentConverter` | PDF 파싱 (`do_table_structure=True`) |
-| Parser | `parser.docling.DoclingParser.from_doc()` | Docling API에 직접 의존하는 두 지점 중 하나(다른 하나는 `chunker.py`의 오케스트레이션 코드). 내부 모델(`ParsedDoc`)로 변환 |
-| EvidenceChunker | `chunker.build_evidence_units()` | 표마다 필터링 → 캡션 매핑 → bbox 정규화 → 인접 문단 부착 → 문장 변환 (5단계, [모듈별 세부 설명](#모듈별-세부-설명) 참고) |
-| Split | `split.split_oversized_units()` | 512토큰 초과 EU를 행 단위로 분할 |
-| Export | `export.langchain` / `export.llamaindex` | LangChain `Document` / LlamaIndex `Node`로 변환, max-pool dedupe |
+기본 `chunk()` 경로에서는 Docling으로 PDF를 파싱한 뒤 내부 `ParsedDoc` 구조로 변환합니다. 
 
-### EvidenceChunker 내부 흐름
+파서 교체 시에도 이후의 표 처리 단계는 `ParsedDoc`만 사용합니다.
 
-`build_evidence_units()`가 표 하나마다 거치는 5단계.
+## Modules
 
-```mermaid
-flowchart TD
-    %%{init: { 'theme': 'base', 'themeVariables': { 'lineColor': '#4C566A', 'fontFamily': 'Inter, sans-serif' }}}%%
-    Parser[Parser] --> EU
-    subgraph EU["EvidenceChunker.build_evidence_units()"]
-        direction TB
-        S1["1. filters<br/>중복 표 & 목차 오인식 제외"]
-        S2["2. caption.map_table_caption()<br/>캡션 ↔ 표 1:1 매핑"]
-        S3["3. geometry.normalize_bbox()<br/>좌표 정규화 (BOTTOMLEFT)"]
-        S4["4. context.attach_context_paragraphs()<br/>인접 설명 단락 부착"]
-        S5["5. flatten<br/>표 → 자연어 문장 변환"]
-        S1 --> S2 --> S3 --> S4 --> S5
-    end
-    EU -->|"List[EvidenceUnit]"| Split["split.split_oversized_units()<br/>512토큰 초과 EU 행 단위 분할"]
-    Split -->|"List[EvidenceUnit]"| Export["export.langchain / llamaindex<br/>max-pool dedupe"]
-    Export --> RAG([RAG 파이프라인])
-
-    style Parser fill:#D8DEE9,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style EU fill:#88C0D0,stroke:#5E81AC,stroke-width:2.5px,color:#2E3440
-    style S1 fill:#E5E9F0,stroke:#8FBCBB,stroke-width:1px,color:#3B4252
-    style S2 fill:#ECEFF4,stroke:#8FBCBB,stroke-width:1px,color:#3B4252
-    style S3 fill:#E5E9F0,stroke:#8FBCBB,stroke-width:1px,color:#3B4252
-    style S4 fill:#E1E8EB,stroke:#81A1C1,stroke-width:1px,color:#3B4252
-    style S5 fill:#D0E1E7,stroke:#81A1C1,stroke-width:1px,color:#3B4252
-    style Split fill:#A3BE8C,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style Export fill:#B48EAD,stroke:#4C566A,stroke-width:1.5px,color:#2E3440
-    style RAG fill:#EBCB8B,stroke:#D08770,stroke-width:1.5px,color:#2E3440
-```
-
-`EvidenceChunker.build_corpus()` 실행 시 위 파이프라인 결과(EU)에 Docling `HybridChunker`가 만든 표가 아닌 일반 본문 청크를 합해 하나의 검색 코퍼스로 반환한다.
-
-## 모듈별 세부 설명
-
-| 모듈 | 역할 |
+| 소스 | 책임 |
 | --- | --- |
-| `parser/base.py` | Docling에 종속되지 않는 내부 문서 모델(`ParsedDoc`, `TextBlock`, `TableBlock`) 정의. 좌표계를 BOTTOMLEFT → TOPLEFT로 정규화, 텍스트 참조를 정수 인덱스로 치환 |
-| `parser/docling.py` | `DoclingDocument` → `ParsedDoc` 변환. `chunker.py`와 함께 Docling API에 직접 의존하는 두 지점 중 하나 |
-| `caption.py` | 캡션↔표 1:1 매핑. direct(RefItem) → bbox(200pt) → 인접 페이지 → 병합 헤더 4단계 fallback |
-| `context.py` | 표 주변 인접 설명 단락 탐지, 병합. bbox(300pt) 거리 기반 수집 + (옵션) 코사인 유사도 필터 |
-| `flatten.py` | 표 셀 데이터 → "행헤더 \| 열헤더: 값" 자연어 문장 변환, 표 요약(`table_abstract`) 생성 |
-| `filters.py` | 중복 인식된 표, 목차/표 목록이 표로 오인식된 경우 감지 |
-| `geometry.py` | `EvidenceUnit.bbox`의 0~1 정규화 BOTTOMLEFT 유지를 위한 마지막 좌표 변환 |
-| `split.py` | 512토큰 초과 EU를 표 행 단위로 분할(캡션, 문맥은 모든 조각에 복제) |
-| `tokens.py` | tiktoken 기반 토큰 카운트 (지연 로딩) |
-| `unit.py` | `EvidenceUnit` 데이터클래스. `text`/`retrieval_text`/`retrieval_units` 세 가지 텍스트 뷰 제공 |
-| `chunker.py` | `EvidenceChunker` 메인 클래스. `parser/docling.py`와 함께 Docling API에 직접 의존하는 오케스트레이션 레이어(자체 `DocumentConverter` 생성, `build_corpus()`의 `HybridChunker` 호출) |
-| `export/langchain.py`, `export/llamaindex.py` | RetrievalChunk → LangChain/LlamaIndex 변환, max-pool dedupe(`EvidenceRetriever`) |
+| `parser/base.py` | `PdfParser`, `ParsedDoc`, `TableBlock`, `TextBlock`, 좌표 계약 |
+| `parser/docling.py` | Docling 결과를 `ParsedDoc`으로 변환 |
+| `filters.py` | 중복·목차/표 목록 오인식 표 필터링 |
+| `caption.py` | 표 캡션 참조 연결 및 fallback 탐색 |
+| `context.py` | 섹션 제목, 표 인접 문단 선택 및 토큰 예산 적용 |
+| `flatten.py` | 표의 행·열 헤더와 셀 값을 문장으로 변환 |
+| `unit.py` | `EvidenceUnit` 데이터·검색/표시 텍스트 뷰 |
+| `split.py` | 긴 표의 행 단위 분할 및 fallback |
+| `export/` | 일반 본문 `TextChunk`, LangChain·LlamaIndex 변환 |
 
-## 설계 원칙
+## EvidenceUnit creation
 
-### 파서 의존성 격리
+1. **표 필터링:** 중복 인식 표와 목차/그림·표 목록으로 오인식된 후보를 제외합니다.
+2. **캡션 연결:** 명시적 캡션 참조를 우선 사용하고, 없으면 위치, 인접 페이지, 병합 헤더를 검사합니다.
+3. **문맥 연결:** 표 위/아래의 설명 문단을 거리와 섹션 경계로 선택합니다. 같은 컬럼을 우선하며 기본 문맥 거리 `300pt`, 문맥 총 예산 `192 tokens`가 적용됩니다.
+4. **표 표현 생성:** 표 HTML, 행별 평탄화 문장, 캡션·열 헤더 기반 표 요약을 구성합니다.
+5. **EvidenceUnit 생성:** 표, 문맥, 캡션, 각주·=, 페이지/표 메타데이터를 하나의 데이터 객체로 제공합니다.
+6. **크기 처리:** 512토큰을 초과하면 가능한 경우 행 단위로 분할합니다. 모든 큰 표가 반드시 512토큰 이하로 분할되는 것은 아닙니다.
 
-`caption.py`, `context.py`, `filters.py`, `flatten.py`는 `parser.base.ParsedDoc`만 바라보고 `DoclingDocument`를 직접 다루지 않는다(`tests/test_no_docling_dependency.py`가 이 경계를 보장한다).
+## Search and returned context
 
-`parser/docling.py`와 `chunker.py`는 이 격리 대상에서 제외된다. 전자는 `DoclingDocument`를 `ParsedDoc`으로 변환하는 지점이라, 후자는 `DocumentConverter`(자체 파싱)와 `HybridChunker`(`build_corpus()`의 일반 본문 청킹)를 실제로 호출하는 오케스트레이션 레이어라 Docling 의존이 당연하다. 즉 Docling API가 바뀌어도 이 두 곳만 손보면 표 추출 알고리즘 4개 모듈은 영향받지 않도록 격리한다.
+`EvidenceUnit`은 목적별로 서로 다른 텍스트 표현을 노출합니다.
 
-### 좌표계
+| 필드 | 구성 | 사용처 |
+| --- | --- | --- |
+| `text` | 캡션, 설명, 표 HTML, 행 문장, 각주 | LLM에 전달할 전체 근거 |
+| `retrieval_text` | `text`에서 표 HTML을 제외한 텍스트 | EvidenceUnit당 하나의 벡터를 만드는 검색 |
+| `retrieval_units` | 표 요약, 각 행, 주변 문단 등 여러 검색 표현 | Small-to-big 검색 |
 
-파서 경계를 지난 이후 내부 계산은 전부 TOPLEFT(위쪽 = y값 작음)로 통일한다. `EvidenceUnit.bbox`만 공개 API 계약상 0~1 정규화된 BOTTOMLEFT를 유지한다(`geometry.normalize_bbox()`).
+`retrieval_units`로 인덱싱할 때는 하나의 EvidenceUnit에서 여러 검색 결과가 나올 수 있습니다. 
 
-### Evidence Unit의 세 가지 텍스트 뷰
+검색 후 같은 `chunk_id`를 묶어 중복을 제거하고, 최종 프롬프트에는 `metadata["parent_text"]`에 보존된 부모 근거를 사용할 수 있습니다.
 
-자세한 이유는 [API Reference](API-Reference.md) 참고.
+**검색 유닛들을 함께 검색하고 같은 부모 근거로 연결하는 구조**입니다.
 
-- `text`: LLM 컨텍스트용 전체 텍스트, `table_html` 포함
-- `retrieval_text`: 임베딩/검색 전용, `table_html` 제외 (토큰 예산 절약, 검색 노이즈 감소)
-- `retrieval_units`: 행 단위 다중 벡터(small-to-big) 패턴용 검색 단위 목록
+```python
+from evidence_chunker.export.langchain import to_langchain_units
 
-### max-pool dedupe
+search_docs = to_langchain_units(chunks)
+# Document.page_content = 검색 유닛
+# Document.metadata["parent_text"] = 전체 부모 근거 (EvidenceUnit인 경우)
+```
 
-`EvidenceUnit.chunk_id`는 `eu_id`이고, 행 분할된 조각은 `f"{eu_id}-s{n}"` 형태로 서로 다른 `chunk_id`를 가진다.
+> v0.1.2에서는 행/문맥 검색 유닛에 캡션 prefix가 반복됩니다. Prefix 제거는 [Experiments](Experiments)의 **실험 변형**이지 정식 설정이 아닙니다. (추후 옵션 제공 예정)
+> 
+
+## `chunk()` vs `build_corpus()`
+
+| 경로 | 생성 결과 | 파서 교체 |
+| --- | --- | --- |
+| `chunk(pdf_path)` | 표 기반 `EvidenceUnit` | `PdfParser` 주입 가능 |
+| `build_corpus(pdf_path)` | `EvidenceUnit` + 일반 `TextChunk` | 기본 Docling 경로만 지원 |
+
+`build_corpus()`는 일반 본문을 Docling `HybridChunker`로 생성합니다. EvidenceUnit에 편입된 설명 문단과 겹치는 일반 청크는 제거합니다. 커스텀 `parser`를 주입하면 `build_corpus()`는 `NotImplementedError`를 발생시킵니다.
+
+## Parser contract
+
+파서가 `ParsedDoc`을 생성해야 합니다. 
+
+내부 좌표(`BBox`)는 **TOPLEFT, PDF point 단위**이며, 공개 `EvidenceUnit.bbox`는 **BOTTOMLEFT 기반 0~1 정규화 좌표**입니다. 
+
+위치·인덱스·셀 구조가 계약과 다르면 캡션/문맥 연결에 영향을 줄 수 있습니다.
+
+자세한 형식은 [`parser/base.py`](https://github.com/EvidenceChunker/Evidence-Chunker/blob/87a43e4f15e50b3ad27e91769ffe9e1864e06791/src/evidence_chunker/parser/base.py) 및 [API Reference](API-Reference)를 참고하세요.
