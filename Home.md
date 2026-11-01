@@ -1,16 +1,24 @@
-## Evidence Chunker Wiki
-Docling으로 파싱한 PDF에서 표+캡션+설명 단락을 하나의 검색 단위(Evidence Unit)로 묶어 RAG 정답률을 높이는 라이브러리의 상세 문서. 
+# Evidence-Chunker Wiki
 
-핵심 내용은 [README](https://github.com/osscontest/docling-evidence-chunker#readme) 참고.
+Evidence-Chunker의 설치·사용·내부 설계·평가 방법을 정리한 개발자 문서입니다. 시작하기 전에 [README](https://github.com/EvidenceChunker/Evidence-Chunker#readme)의 Quick Start를 참고하세요.
 
-## 문서 목록
+## User guide
 
-| 문서 | 설명 |
+| 문서 | 내용 |
 | --- | --- |
-| [Architecture](Architecture) | 파이프라인 동작 순서 및 각 모듈 역할 |
-| [API Reference](API-Reference) | `EvidenceChunker`, `EvidenceUnit`, `export.langchain`/`export.llamaindex`의 실제 메서드 시그니처 |
-| [Configuration](Configuration) | 파라미터 결정 근거 |
-| [Benchmark](Benchmark) | baseline 대비 최종 결과 |
-| [Experiments](Experiments) | 전체 실험 히스토리 |
-| [QA Generation](QA-Generation) | 벤치마크 평가셋(Q&A)을 어떻게 자동 생성했는지, 왜 편향이 없는지 |
-| [Examples](Examples) | README보다 더 긴 실전 예제, 커스텀 설정·엣지케이스 처리 |
+| [Architecture](Architecture) | 파서 입력, 문맥 연결, EvidenceUnit, 검색 단위 생성 |
+| [API Reference](API-Reference) | `EvidenceChunker`, `EvidenceUnit`, 내보내기 인터페이스 |
+| [Configuration](Configuration) | 생성자 옵션, 내부 한도, 파서·오프라인 설정 |
+| [Examples](Examples) | Python 사용 예제, LangChain·LlamaIndex 연동 |
+
+## Evaluation
+
+| 문서 | 내용 |
+| --- | --- |
+| [Benchmark](Benchmark) | 재현 조건, 지표 정의, v0.1.2 비교 결과 |
+| [Experiments](Experiments) | Ablation, 검색 표현 변형, 토큰 예산 분석 |
+| [QA Generation](QA-Generation) | 규칙 기반 QA 생성, 독립 검증, 평가셋 선정 |
+
+## Version scope
+
+이 문서는 **Evidence-Chunker 0.1.2** (commit [`87a43e4`](https://github.com/EvidenceChunker/Evidence-Chunker/commit/87a43e4f15e50b3ad27e91769ffe9e1864e06791))를 기준으로 작성됐습니다. 별도로 표기된 **실험용 변형**은 해당 릴리스의 기본 API에 포함되지 않습니다.
