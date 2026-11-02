@@ -1,8 +1,17 @@
-[Home](Home)
-  * [Architecture](Architecture)
-  * [API Reference](API-Reference)
-  * [Configuration](Configuration)
-  * [Benchmark](Benchmark)
-  * [Experiments](Experiments)
-  * [QA Generation](QA-Generation)
-  * [Examples](Examples)
+
+**Evidence-Chunker**
+
+- [Home](Home)
+
+**User Guide**
+
+- [Architecture](Architecture)
+- [API Reference](API-Reference)
+- [Configuration](Configuration)
+- [Examples](Examples)
+
+**Evaluation**
+
+- [Benchmark](Benchmark)
+- [Experiments](Experiments)
+- [QA Generation](QA-Generation)
